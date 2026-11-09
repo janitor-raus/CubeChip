@@ -272,9 +272,8 @@ void XOCHIP::instruction_loop() noexcept {
 }
 
 void XOCHIP::push_audio_data() noexcept {
-	m_audio_mixer.mix_tracks(
-		has_cached_system_state(EmuState::ANY_PAUSE),
-		{ *base_system_framerate, *framerate_multiplier },
+	m_audio_mixer.be_silent(has_cached_system_state(EmuState::ANY_PAUSE));
+	m_audio_mixer.mix_tracks({ *base_system_framerate, *framerate_multiplier },
 		VoiceTrack(VOICE::BUZZER, make_pulse_wave, WaveType::Pulse),
 		VoiceTrack(VOICE::UNIQUE, [&](auto buffer, auto& voice) noexcept {
 			make_pattern_wave(buffer, voice, m_pulse_pattern_data);
