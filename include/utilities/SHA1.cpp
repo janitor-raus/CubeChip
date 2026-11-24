@@ -15,7 +15,7 @@
 
 /*==================================================================*/
 
-#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
+#if defined(__x86_64__) || defined(_M_X64)
 #  define SHA1_X86_INTRINSICS
 #endif
 
@@ -48,9 +48,14 @@
 #      define NOMINMAX
 #    endif
 #    include <windows.h>
-#  elif !defined(__APPLE__)
+#  elif defined(__linux__) || defined(__FreeBSD__)
+#    // AT_HWCAP + getauxval() / elf_aux_info()
 #    include <sys/auxv.h>
-#    include <asm/hwcap.h>
+#    ifndef HWCAP_SHA1
+#      // aarch64 HWCAP bit for SHA1. Fixed kernel ABI. Avoids the need to
+#      // include <asm/hwcap.h> (Linux UAPI, absent from musl and NDK sysroots).
+#      define HWCAP_SHA1 (1ul << 5)
+#    endif
 #  endif
 #endif
 
@@ -58,9 +63,9 @@
 
 #if !defined(SHA1_X86_INTRINSICS) && !defined(SHA1_ARM_INTRINSICS)
 #  ifdef _MSC_VER
-#    pragma message("SHA1: no hardware acceleration path compiled in — scalar only, has_hardware_support() will always return false")
+#    pragma message("SHA1: no hardware acceleration path compiled in - scalar only, has_hardware_support() will always return 'false'")
 #  else
-#    warning "SHA1: no hardware acceleration path compiled in — scalar only, has_hardware_support() will always return false"
+#    warning "SHA1: no hardware acceleration path compiled in - scalar only, has_hardware_support() will always return 'false'"
 #  endif
 #endif
 
@@ -79,6 +84,7 @@ static bool sha1_x86_supported() noexcept {
 			return bool((info[1] >> 29) & 1);
 		}
 #  else
+		__builtin_cpu_init();
 		return __builtin_cpu_supports("sha");
 #  endif
 	}();
@@ -90,12 +96,22 @@ static bool sha1_x86_supported() noexcept {
 static bool sha1_arm_supported() noexcept {
 	static const bool result = []() noexcept {
 #  if defined(__APPLE__)
+		// Every Apple Silicon part implements the ARMv8 crypto extensions.
 		return true;
 #  elif defined(_WIN32)
+		// Constant requires NTDDI_VERSION >= NTDDI_WIN10.
 		return bool(IsProcessorFeaturePresent(PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE));
+#  elif defined(__linux__)
+		 // Covers Android and musl too
+		return (getauxval(AT_HWCAP) & HWCAP_SHA1) != 0;
+#  elif defined(__FreeBSD__)
+		unsigned long hwcap = 0;
+		return elf_aux_info(AT_HWCAP, &hwcap, sizeof(hwcap)) == 0
+			&& (hwcap & HWCAP_SHA1) != 0;
 #  else
-		return bool(getauxval(AT_HWCAP) & HWCAP_SHA1);
-#  endif
+		 // Unknown OS - fall back to scalar, never SIGILL
+		return false;
+#endif
 	}();
 	return result;
 }
