@@ -313,16 +313,16 @@ void MEGACHIP::push_audio_data() noexcept {
 
 	if (use_manual_vsync()) {
 		m_audio_mixer.mix_tracks({ *base_system_framerate, *framerate_multiplier },
-			VoiceTrack(VOICE::ID_0, [&](auto buffer, auto& voice) noexcept {
+			MixerTrack(VOICE::ID_0, [&](auto buffer, auto& voice) noexcept {
 				make_stream_wave(buffer, voice, m_tracks[VOICE::ID_0]);
 			}, WaveType::Sine),
-			VoiceTrack(VOICE::ID_1, [&](auto buffer, auto& voice) noexcept {
+			MixerTrack(VOICE::ID_1, [&](auto buffer, auto& voice) noexcept {
 				make_stream_wave(buffer, voice, m_tracks[VOICE::ID_1]);
 			}, WaveType::Sine),
-			VoiceTrack(VOICE::ID_2, [&](auto buffer, auto& voice) noexcept {
+			MixerTrack(VOICE::ID_2, [&](auto buffer, auto& voice) noexcept {
 				make_stream_wave(buffer, voice, m_tracks[VOICE::ID_2]);
 			}, WaveType::Sine),
-			VoiceTrack(VOICE::BUZZER, make_pulse_wave, WaveType::Pulse)
+			MixerTrack(VOICE::BUZZER, make_pulse_wave, WaveType::Pulse)
 		);
 
 		if (has_cached_system_state(EmuState::ANY_PAUSE)) { return; }
@@ -332,10 +332,10 @@ void MEGACHIP::push_audio_data() noexcept {
 	}
 	else {
 		m_audio_mixer.mix_tracks({ *base_system_framerate, *framerate_multiplier },
-			VoiceTrack(VOICE::ID_0,   make_pulse_wave, WaveType::Pulse),
-			VoiceTrack(VOICE::ID_1,   make_pulse_wave, WaveType::Pulse),
-			VoiceTrack(VOICE::ID_2,   make_pulse_wave, WaveType::Pulse),
-			VoiceTrack(VOICE::BUZZER, make_pulse_wave, WaveType::Pulse)
+			MixerTrack(VOICE::ID_0,   make_pulse_wave, WaveType::Pulse),
+			MixerTrack(VOICE::ID_1,   make_pulse_wave, WaveType::Pulse),
+			MixerTrack(VOICE::ID_2,   make_pulse_wave, WaveType::Pulse),
+			MixerTrack(VOICE::BUZZER, make_pulse_wave, WaveType::Pulse)
 		);
 
 		if (has_cached_system_state(EmuState::ANY_PAUSE)) { return; }

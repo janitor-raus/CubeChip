@@ -55,7 +55,7 @@ void BYTEPUSHER_STANDARD::handle_cycle_loop() noexcept {
 void BYTEPUSHER_STANDARD::push_audio_data() noexcept {
 	m_audio_mixer.be_silent(has_cached_system_state(EmuState::ANY_PAUSE));
 	m_audio_mixer.mix_tracks({ *base_system_framerate, *framerate_multiplier },
-		VoiceTrack(VOICE::ID_0, [&](auto buffer, auto&) noexcept {
+		MixerTrack(VOICE::ID_0, [&](auto buffer, auto&) noexcept {
 			const auto* data_start = m_memory.data()
 				+ (read_data<ByteSpan::DOUBLE>(6) << 8);
 

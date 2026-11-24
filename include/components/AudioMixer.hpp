@@ -38,7 +38,7 @@ enum class WaveType {
 };
 
 template <typename Fn> requires (IsSampleGenerator<Fn>)
-struct VoiceTrack {
+struct MixerTrack {
 	using Decay_Fn = std::decay_t<Fn>;
 
 	const ShortKey descriptor;
@@ -46,8 +46,8 @@ struct VoiceTrack {
 	const unsigned track_id;
 	/***/ Decay_Fn generate;
 
-	VoiceTrack() = delete;
-	VoiceTrack(
+	MixerTrack() = delete;
+	MixerTrack(
 		unsigned track_id, Fn&& fn,
 		WaveType wave_type = WaveType::Unknown,
 		ShortKey descriptor = {}
@@ -69,7 +69,7 @@ struct Timing {
 };
 
 template <typename T>  inline constexpr bool is_voice_track_v = false;
-template <typename Fn> inline constexpr bool is_voice_track_v<VoiceTrack<Fn>> = true;
+template <typename Fn> inline constexpr bool is_voice_track_v<MixerTrack<Fn>> = true;
 
 /*==================================================================*/
 
