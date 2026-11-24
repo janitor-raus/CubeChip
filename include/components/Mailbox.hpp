@@ -6,9 +6,11 @@
 
 #pragma once
 
+#include <concepts>
+#include <exception>
 #include <atomic>
 #include <memory>
-#include <utility>
+#include <cassert>
 #include <type_traits>
 
 #include "HDIS_HCIS.hpp"
@@ -38,6 +40,11 @@
  *   - acquire(Fn&&) - accesses the writer Buffer, invokes a callable with a
  *     mutable 'auto&' argument, and publishes the Buffer atomically after completion.
  *
+ * Additionally, 'get_present_count()' and 'get_acquire_count()' provide a best effort
+ * count of how many times the reader and writer have been called, respectively.
+ * These are not guaranteed to be accurate in the presence of concurrent access, nor
+ * are they meant to be a synchronization mechanism. They are for diagnostic purposes only.
+ *
  * Thread-safety:
  *   - Concurrent producer/consumer usage is safe under the intended SPSC model.
  *   - Dirty-flag propagation allows the consumer to determine whether new data
@@ -56,26 +63,27 @@
  */
 template <class Buffer>
 class Mailbox {
-	struct alignas(HDIS) MailboxContext {
+	static constexpr auto s_cache_line = ::HDIS;
+
+	struct alignas(s_cache_line) MailboxContext {
 		using AtomBuf = std::atomic<Buffer*>;
 
-		alignas(HDIS) Buffer m_writer_buffer;
-		alignas(HDIS) Buffer m_reader_buffer;
-		alignas(HDIS) Buffer m_middle_buffer;
+		alignas(s_cache_line) Buffer m_writer_buffer;
+		alignas(s_cache_line) Buffer m_reader_buffer;
+		alignas(s_cache_line) Buffer m_middle_buffer;
 
 #ifdef MAILBOX_ENFORCE_SPSC
-		alignas(HDIS) mutable std::mutex m_reader_lock;
+		alignas(s_cache_line) mutable std::mutex m_reader_lock;
 		mutable std::atomic_size_t m_present_count{};
-		alignas(HDIS) /*****/ std::mutex m_writer_lock;
+		alignas(s_cache_line) /*****/ std::mutex m_writer_lock;
 		/*****/ std::atomic_size_t m_acquire_count{};
 #else
-		alignas(HDIS)
 #  if !defined(NDEBUG) || defined(DEBUG)
-		mutable std::atomic_flag m_reader_used{};
-		/*****/ std::atomic_flag m_writer_used{};
+		alignas(s_cache_line) mutable std::atomic_flag m_reader_used{};
+		alignas(s_cache_line) /*****/ std::atomic_flag m_writer_used{};
 #  endif
-		mutable std::atomic_size_t m_present_count{};
-		/*****/ std::atomic_size_t m_acquire_count{};
+		alignas(s_cache_line) mutable std::atomic_size_t m_present_count{};
+		alignas(s_cache_line) /*****/ std::atomic_size_t m_acquire_count{};
 #endif
 
 		/*
@@ -123,15 +131,17 @@ class Mailbox {
 		 *   safe under the SPSC guarantee.
 		 */
 
-		alignas(HDIS) /*****/ Buffer* m_work_ptr = &m_writer_buffer;
-		alignas(HDIS) mutable Buffer* m_read_ptr = &m_reader_buffer;
-		alignas(HDIS) mutable AtomBuf m_swap_ptr = &m_middle_buffer;
+		alignas(s_cache_line) /*****/ Buffer* m_work_ptr = &m_writer_buffer;
+		alignas(s_cache_line) mutable Buffer* m_read_ptr = &m_reader_buffer;
+		alignas(s_cache_line) mutable AtomBuf m_swap_ptr = &m_middle_buffer;
 
 		template <typename... Args>
-		MailboxContext(Args&&... args) noexcept(std::is_nothrow_constructible_v<Buffer, Args...>)
-			: m_writer_buffer(std::forward<Args>(args)...)
-			, m_reader_buffer(std::forward<Args>(args)...)
-			, m_middle_buffer(std::forward<Args>(args)...)
+		MailboxContext(const Args&... args) noexcept(
+			std::is_nothrow_constructible_v<Buffer, const Args&...>
+		)
+			: m_writer_buffer(args...)
+			, m_reader_buffer(args...)
+			, m_middle_buffer(args...)
 		{}
 	};
 
@@ -142,8 +152,9 @@ class Mailbox {
 private:
 	static constexpr std::uintptr_t s_dirty_flag = 1;
 
-	static_assert((alignof(Buffer) & s_dirty_flag) == 0,
-		"Mailbox: Buffer alignment must permit pointer tagging (LSB == 0).");
+	static_assert(!std::is_scalar_v<Buffer>,
+		"Mailbox: Buffer must be a structured payload. To exchange a single "
+		"value between threads, use std::atomic<T> instead.");
 
 	static constexpr bool get_dirty(Buffer* ptr) noexcept {
 		return reinterpret_cast<std::uintptr_t>(ptr) & s_dirty_flag;
@@ -162,12 +173,18 @@ private:
 
 public:
 	template <typename... Args>
-		requires std::constructible_from<Buffer, Args...>
-	Mailbox(Args&&... args) noexcept(std::is_nothrow_constructible_v<Buffer, Args...>)
-		: m_context(std::make_unique<MailboxContext>(std::forward<Args>(args)...))
-	{}
+	Mailbox(const Args&... args) noexcept(
+		std::is_nothrow_constructible_v<Buffer, const Args&...>
+	)
+		: m_context(std::make_unique<MailboxContext>(args...))
+	{
+		static_assert(std::constructible_from<Buffer, const Args&...>,
+			"Mailbox: Buffer must be constructible with the given arguments.");
+	}
 
+	[[nodiscard]]
 	auto get_present_count() const noexcept { return m_context->m_present_count.load(std::memory_order::relaxed); }
+	[[nodiscard]]
 	auto get_acquire_count() const noexcept { return m_context->m_acquire_count.load(std::memory_order::relaxed); }
 
 
@@ -183,8 +200,11 @@ private:
 
 	public:
 		ActiveGuard(std::atomic_flag& flag) noexcept : m_flag(flag) {
-			if (m_flag.test_and_set(std::memory_order::relaxed))
-				[[unlikely]] { std::terminate(); }
+			if (m_flag.test_and_set(std::memory_order::relaxed)) {
+				assert(!"Mailbox: SPSC violation - concurrent or reentrant "
+					"present()/acquire() on the same Mailbox instance found.");
+				std::terminate();
+			}
 		}
 
 		~ActiveGuard() noexcept {
