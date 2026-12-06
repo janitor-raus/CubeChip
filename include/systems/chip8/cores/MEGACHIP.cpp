@@ -309,10 +309,12 @@ void MEGACHIP::instruction_loop() noexcept {
 }
 
 void MEGACHIP::push_audio_data() noexcept {
-	m_audio_mixer.be_silent(has_cached_system_state(EmuState::ANY_PAUSE));
+	m_audio_mixer.device.set_push_rate(get_real_system_framerate());
+	m_audio_mixer.device.set_freq_ratio(framerate_multiplier.get());
+	m_audio_mixer.silence_if(has_cached_system_state(EmuState::ANY_PAUSE));
 
 	if (use_manual_vsync()) {
-		m_audio_mixer.mix_tracks({ *base_system_framerate, *framerate_multiplier },
+		m_audio_mixer.mix_tracks(
 			MixerTrack(VOICE::ID_0, [&](auto buffer, auto& voice) noexcept {
 				make_stream_wave(buffer, voice, m_tracks[VOICE::ID_0]);
 			}, WaveType::Sine),
@@ -331,7 +333,7 @@ void MEGACHIP::push_audio_data() noexcept {
 		});
 	}
 	else {
-		m_audio_mixer.mix_tracks({ *base_system_framerate, *framerate_multiplier },
+		m_audio_mixer.mix_tracks(
 			MixerTrack(VOICE::ID_0,   make_pulse_wave, WaveType::Pulse),
 			MixerTrack(VOICE::ID_1,   make_pulse_wave, WaveType::Pulse),
 			MixerTrack(VOICE::ID_2,   make_pulse_wave, WaveType::Pulse),

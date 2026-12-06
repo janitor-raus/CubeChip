@@ -26,14 +26,14 @@ enum Channels : signed {
 class AudioDevice {
 	SDL_Unique<SDL_AudioStream> m_stream;
 	signed m_freq = 0, m_channels = 0;
-	float m_target_framerate = 0.0f;
+	float m_push_rate = 0.0f;
 	float m_freq_ratio = 1.0f;
 	unsigned long long m_accumulator = 0;
 
 public:
 	// Sets the stream's audio spec. Zero/invalid values fall back to the stream's
 	// current value respectively. If a change in freq was applied, the internal
-	// accumulator for next_frame_sample_count() will be reset to prevent drift.
+	// accumulator for next_push_sample_count() will be reset to prevent drift.
 	bool set_spec(Channels channels = SAME, signed freq = 0) noexcept;
 
 	auto get_freq()      const noexcept { return m_freq; }
@@ -42,13 +42,16 @@ public:
 	auto get_freq_ratio() const noexcept { return m_freq_ratio; }
 	bool set_freq_ratio(float ratio) noexcept;
 
+	auto get_push_rate() const noexcept { return m_push_rate; }
+	bool set_push_rate(float rate_hz) noexcept;
+
 	auto get_channels()            const noexcept { return m_channels; }
 	bool set_channels(Channels channels) noexcept { return set_spec(channels, 0); }
 
 	bool is_paused()   const noexcept;
 	bool is_playback() const noexcept;
 
-	float get_samples_per_frame(float framerate) const noexcept;
+	float samples_per_push() const noexcept;
 
 	/**
 	 * @brief Calculates the number of audio samples needed for the next frame, based on
@@ -57,12 +60,11 @@ public:
 	 *        cases where the framerate doesn't perfectly divide the frequency.
 	 * @note The internal accumulator progress will be reset if the framerate given
 	 *       has changed since the last call of this function to avoid drift.
-	 * @param framerate :: The current (expected) framerate of a system.
 	 * @return The number of audio samples needed for your next frame, multiplied by the
 	 *         number of channels. If the given framerate is less than 1.0, returns 0.
 	 */
 	[[nodiscard]]
-	auto next_frame_sample_count(float framerate) noexcept -> std::size_t;
+	auto next_push_sample_count() noexcept -> std::size_t;
 
 	void pause() noexcept;
 	void resume() noexcept;

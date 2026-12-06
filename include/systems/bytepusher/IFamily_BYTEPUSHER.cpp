@@ -33,6 +33,7 @@ void IFamily_BYTEPUSHER::initialize_family() noexcept {
 		}
 	}
 
+	m_audio_mixer.device.set_push_rate(*base_system_framerate);
 	m_display_device.metadata().edit([&](auto& meta) noexcept {
 		meta.texture_tint = c_bit_colors[0];
 		meta.enabled = true;

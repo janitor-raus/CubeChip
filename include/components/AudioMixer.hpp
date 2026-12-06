@@ -59,15 +59,6 @@ struct MixerTrack {
 	{}
 };
 
-struct Timing {
-	float base_framerate  = 0.0f;
-	float rate_multiplier = 0.0f;
-
-	constexpr operator bool() const noexcept {
-		return base_framerate > 0.0f && rate_multiplier > 0.0f;
-	}
-};
-
 template <typename T>  inline constexpr bool is_voice_track_v = false;
 template <typename Fn> inline constexpr bool is_voice_track_v<MixerTrack<Fn>> = true;
 
@@ -168,7 +159,7 @@ public:
 		return *this;
 	}
 
-	AudioMixer& be_silent(bool state) noexcept {
+	AudioMixer& silence_if(bool state) noexcept {
 		m_silent = state; return *this;
 	}
 
@@ -186,12 +177,11 @@ private:
 public:
 	template <typename... Track>
 		requires (is_voice_track_v<std::remove_cvref_t<Track>> && ...)
-	void mix_tracks(Timing t, Track&&... tracks) noexcept {
-		if (!device || !t || device.is_paused()) { return; }
-		device.set_freq_ratio(t.rate_multiplier);
+	void mix_tracks(Track&&... tracks) noexcept {
+		if (!device || device.is_paused()) { return; }
 
-		m_scratch.assign(device.next_frame_sample_count(
-			t.base_framerate * t.rate_multiplier), 0.0f);
+		m_scratch.assign(device.next_push_sample_count(), 0.0f);
+		if (m_scratch.empty()) { return; }
 
 		if (m_capture.load(std::memory_order::relaxed) == true) {
 			m_track_data.acquire([&](Snapshot& snapshot) noexcept {

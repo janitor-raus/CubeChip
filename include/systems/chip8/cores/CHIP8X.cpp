@@ -238,8 +238,10 @@ void CHIP8X::instruction_loop() noexcept {
 }
 
 void CHIP8X::push_audio_data() noexcept {
-	m_audio_mixer.be_silent(has_cached_system_state(EmuState::ANY_PAUSE));
-	m_audio_mixer.mix_tracks({ *base_system_framerate, *framerate_multiplier },
+	m_audio_mixer.device.set_push_rate(get_real_system_framerate());
+	m_audio_mixer.device.set_freq_ratio(framerate_multiplier.get());
+	m_audio_mixer.silence_if(has_cached_system_state(EmuState::ANY_PAUSE));
+	m_audio_mixer.mix_tracks(
 		MixerTrack(VOICE::UNIQUE, make_pulse_wave, WaveType::Pulse),
 		MixerTrack(VOICE::BUZZER, make_pulse_wave, WaveType::Pulse)
 	);

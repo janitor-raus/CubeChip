@@ -74,7 +74,15 @@ bool AudioDevice::set_spec(Channels channels, signed freq) noexcept {
 }
 
 bool AudioDevice::set_freq_ratio(float ratio) noexcept {
+	if (!std::isfinite(ratio)) {
+		blog.warn("Failed to set audio stream frequency ratio: "
+			"Value is not finite!");
+		return false;
+	}
+
 	ratio = std::clamp(ratio, 0.01f, 100.0f);
+	if (ratio == m_freq_ratio) { return true; }
+
 	if (SDL_SetAudioStreamFrequencyRatio(m_stream.get(), ratio)) {
 		m_freq_ratio = ratio;
 		return true;
@@ -82,6 +90,20 @@ bool AudioDevice::set_freq_ratio(float ratio) noexcept {
 		blog.warn("Failed to set audio stream frequency ratio: {}", SDL_GetError());
 		return false;
 	}
+}
+
+bool AudioDevice::set_push_rate(float rate_hz) noexcept {
+	if (!std::isfinite(rate_hz) || rate_hz < 0.1f) {
+		blog.warn("Failed to set audio stream push rate: "
+			"Value is not finite or too small (< 0.1)!");
+		return false;
+	}
+
+	if (rate_hz != m_push_rate) {
+		m_push_rate = rate_hz;
+		m_accumulator = 0;
+	}
+	return true;
 }
 
 bool AudioDevice::is_paused() const noexcept {
@@ -96,22 +118,15 @@ bool AudioDevice::is_playback() const noexcept {
 	return SDL_IsAudioDevicePlayback(SDL_GetAudioStreamDevice(m_stream.get()));
 }
 
-float AudioDevice::get_samples_per_frame(float target_framerate) const noexcept {
-	if (target_framerate < 0.1f) { return 0.0f; }
-	return m_freq * m_freq_ratio / target_framerate * m_channels;
+float AudioDevice::samples_per_push() const noexcept {
+	if (m_push_rate < 0.1f) { return 0.0f; }
+	return m_freq * m_freq_ratio / m_push_rate * m_channels;
 }
 
-auto AudioDevice::next_frame_sample_count(float target_framerate) noexcept -> std::size_t {
-	if (target_framerate < 0.1f) { return 0; }
-
-	if (target_framerate != m_target_framerate) {
-		m_target_framerate = target_framerate;
-		m_accumulator = 0;
-	}
-
+auto AudioDevice::next_push_sample_count() noexcept -> std::size_t {
 	static constexpr auto c_scale_factor = 1ull << 24;
 	::assign_cast_add(m_accumulator, m_freq * m_freq_ratio
-		/ target_framerate * c_scale_factor);
+		/ double(m_push_rate) * c_scale_factor);
 	const auto sample_amount = m_accumulator >> 24;
 	::assign_cast_and(m_accumulator, c_scale_factor - 1);
 

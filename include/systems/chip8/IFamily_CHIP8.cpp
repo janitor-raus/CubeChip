@@ -43,6 +43,7 @@ void IFamily_CHIP8::initialize_family() noexcept {
 		}
 	}
 
+	m_audio_mixer.device.set_push_rate(*base_system_framerate);
 	m_display_device.metadata().edit([&](auto& meta) noexcept {
 		meta.texture_tint = s_bit_colors[0];
 		meta.enabled = true;
