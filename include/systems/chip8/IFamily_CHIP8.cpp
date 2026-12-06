@@ -300,7 +300,7 @@ void IFamily_CHIP8::make_pulse_wave(SampleBuffer buffer, Voice& voice) noexcept 
 }
 
 void IFamily_CHIP8::instruction_error(u32 HI, u32 LO) noexcept {
-	blog.info("Unknown instruction: 0x{:04X}", (HI << 8) | LO);
+	blog.warn("Unknown instruction {:04X} @ {:8X}", (HI << 8) | LO, m_current_pc - 2);
 	trigger_interrupt(Interrupt::ERROR);
 }
 
