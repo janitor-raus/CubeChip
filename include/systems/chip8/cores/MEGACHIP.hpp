@@ -316,8 +316,8 @@ private:
 /*==================================================================*/
 	#pragma region B instruction branch
 
-	// BXNN - jump to NNN + VX
-	void instruction_BXNN(u32 X, u32 NNN) noexcept;
+	// BNNN - jump to NNN + V0
+	void instruction_BNNN(u32 NNN) noexcept;
 
 	#pragma endregion
 /*VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV*/

@@ -72,71 +72,12 @@ void MEGACHIP::instruction_loop() noexcept {
 
 		switch (HI) {
 			CASE_xNF(0x00):
-				if (use_manual_vsync()) {
-					switch (_NNN) {
-						case 0x0010:
-							instruction_0010();
-							break;
-						case 0x0700:
-							instruction_0700();
-							break;
-						CASE_xNF(0x0600):
-							instruction_060N(_N);
-							break;
-						CASE_xNF(0x0800):
-							instruction_080N(_N);
-							break;
-						CASE_xNF(0x00B0):
-							instruction_00BN(_N);
-							break;
-						CASE_xNF(0x00C0):
-							instruction_00CN(_N);
-							break;
-						case 0x00E0:
-							instruction_00E0();
-							break;
-						case 0x00EE:
-							instruction_00EE();
-							break;
-						case 0x00FB:
-							instruction_00FB();
-							break;
-						case 0x00FC:
-							instruction_00FC();
-							break;
-						case 0x00FD:
-							instruction_00FD();
-							break;
-						default:
-							switch (_X) {
-								case 0x01:
-									instruction_01NN(LO);
-									break;
-								case 0x02:
-									instruction_02NN(LO);
-									break;
-								case 0x03:
-									instruction_03NN(LO);
-									break;
-								case 0x04:
-									instruction_04NN(LO);
-									break;
-								case 0x05:
-									instruction_05NN(LO);
-									break;
-								case 0x09:
-									instruction_09NN(LO);
-									break;
-								[[unlikely]]
-								default: instruction_error(HI, LO);
-							}
-					}
-				}
-				else {
-					if (_X) [[unlikely]] {
-						instruction_error(HI, LO);
-					} else {
+				switch (_X) {
+					case 0x00:
 						switch (LO) {
+							case 0x10:
+								instruction_0010();
+								break;
 							case 0x11:
 								instruction_0011();
 								break;
@@ -170,7 +111,48 @@ void MEGACHIP::instruction_loop() noexcept {
 							[[unlikely]]
 							default: instruction_error(HI, LO);
 						}
-					}
+						break;
+					case 0x01:
+						instruction_01NN(LO);
+						break;
+					case 0x02:
+						instruction_02NN(LO);
+						break;
+					case 0x03:
+						instruction_03NN(LO);
+						break;
+					case 0x04:
+						instruction_04NN(LO);
+						break;
+					case 0x05:
+						instruction_05NN(LO);
+						break;
+					case 0x06:
+						if (LO & 0xF0) {
+							instruction_error(HI, LO);
+						} else {
+							instruction_060N(_N);
+						}
+						break;
+					case 0x07:
+						if (LO != 0x00) {
+							instruction_error(HI, LO);
+						} else {
+							instruction_0700();
+						}
+						break;
+					case 0x08:
+						if (LO & 0xF0) {
+							instruction_error(HI, LO);
+						} else {
+							instruction_080N(_N);
+						}
+						break;
+					case 0x09:
+						instruction_09NN(LO);
+						break;
+					[[unlikely]]
+					default: instruction_error(HI, LO);
 				}
 				break;
 			CASE_xNF(0x10):
@@ -242,7 +224,7 @@ void MEGACHIP::instruction_loop() noexcept {
 				instruction_ANNN(_NNN);
 				break;
 			CASE_xNF(0xB0):
-				instruction_BXNN(_X, _NNN);
+				instruction_BNNN(_NNN);
 				break;
 			CASE_xNF(0xC0):
 				instruction_CxNN(_X, LO);
@@ -581,20 +563,24 @@ void MEGACHIP::scroll_buffers_rt() noexcept {
 		trigger_interrupt(Interrupt::SOUND);
 	}
 	void MEGACHIP::instruction_00FE() noexcept {
+		if (use_manual_vsync()) { return; }
 		set_display_properties(Resolution::LO);
 		trigger_interrupt(Interrupt::FRAME);
 	}
 	void MEGACHIP::instruction_00FF() noexcept {
+		if (use_manual_vsync()) { return; }
 		set_display_properties(Resolution::HI);
 		trigger_interrupt(Interrupt::FRAME);
 	}
 
 	void MEGACHIP::instruction_0010() noexcept {
+		if (!use_manual_vsync()) { return; }
 		set_display_properties(Resolution::LO);
 		scrap_all_video_buffers();
 		trigger_interrupt(Interrupt::FRAME);
 	}
 	void MEGACHIP::instruction_0011() noexcept {
+		if (use_manual_vsync()) { return; }
 		set_display_properties(Resolution::MC);
 
 		set_blend_callable(BlendMode::ALPHA_BLEND);
@@ -786,8 +772,8 @@ void MEGACHIP::scroll_buffers_rt() noexcept {
 /*==================================================================*/
 	#pragma region B instruction branch
 
-	void MEGACHIP::instruction_BXNN(u32 X, u32 NNN) noexcept {
-		jump_program_to(NNN + m_registers_V[X]);
+	void MEGACHIP::instruction_BNNN(u32 NNN) noexcept {
+		jump_program_to(NNN + m_registers_V[0]);
 	}
 
 	#pragma endregion
@@ -1025,6 +1011,7 @@ void MEGACHIP::scroll_buffers_rt() noexcept {
 	}
 	void MEGACHIP::instruction_Fx0A(u32 X) noexcept {
 		m_keypad.set_reg_ptr(&m_registers_V[X]);
+		flush_all_video_buffers(true, true);
 		trigger_interrupt(Interrupt::INPUT);
 	}
 	void MEGACHIP::instruction_Fx15(u32 X) noexcept {
