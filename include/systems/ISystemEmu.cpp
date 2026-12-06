@@ -56,13 +56,20 @@ void ISystemEmu::start_worker() noexcept {
 						sub_system_state(EmuState::NOT_RUNNING);
 					}
 
-					m_cached_system_state = EmuState(get_system_state());
+					update_cached_system_state();
+
 					is_bench   = has_cached_system_state(EmuState::BENCH);
 					is_paused  = has_cached_system_state(EmuState::ANY_PAUSE);
 
-					if (has_cached_system_state(EmuState::ANY_STOP)) [[unlikely]] { continue; }
-					m_cached_real_framerate = base_system_framerate * framerate_multiplier;
-					if (!is_paused) { m_pacer.set_limiter_props(get_real_system_framerate()); }
+					if (has_cached_system_state(EmuState::ANY_STOP))
+						[[unlikely]] { continue; }
+
+					update_real_system_framerate();
+
+					if (!is_paused) {
+						m_pacer.set_limiter_props(
+							get_real_system_framerate());
+					}
 
 					main_system_loop();
 

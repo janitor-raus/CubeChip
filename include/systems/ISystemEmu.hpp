@@ -89,7 +89,6 @@ public:
 
 private:
 	std::atomic<u8> m_system_state = EmuState::NORMAL;
-	EmuState m_cached_system_state = EmuState::NORMAL;
 
 public:
 	// Adds a State to the System, returns previous value of State.
@@ -116,13 +115,27 @@ public:
 		return !xor_system_state(EmuState::PAUSED);
 	}
 
-	// Fetches the cached total System State for the frame.
-	auto get_cached_system_state()               const noexcept { return m_cached_system_state;  }
-	// Tests if the given State is present in the cache.
-	bool has_cached_system_state(EmuState state) const noexcept { return !!(m_cached_system_state & state); }
+private:
+	u8 m_cached_system_state = EmuState::NORMAL;
 
+	void update_cached_system_state() noexcept {
+		m_cached_system_state = get_system_state();
+	}
+
+public:
+	// Tests if the cached System State is in sync with the current System State.
 	bool is_system_state_synced() const noexcept {
 		return get_system_state() == m_cached_system_state;
+	}
+
+	// Fetches the cached total System State for the frame.
+	auto get_cached_system_state() const noexcept {
+		return m_cached_system_state;
+	}
+
+	// Tests if the given State is present in the cache.
+	bool has_cached_system_state(EmuState state) const noexcept {
+		return !!(m_cached_system_state & state);
 	}
 
 public:
@@ -132,10 +145,15 @@ public:
 	/****/ std::string get_system_id() const noexcept;
 
 	BoundedParam<60.0f, 24.0f, 100.0f> base_system_framerate;
-	BoundedParam< 1.0f,  0.1f,  10.0f> framerate_multiplier;
+	AtomicBoundedParam< 1.0f,  0.1f,  10.0f> framerate_multiplier;
 
-protected:
+private:
 	f32 m_cached_real_framerate = 0.0f;
+
+	void update_real_system_framerate() noexcept {
+		m_cached_real_framerate = base_system_framerate * framerate_multiplier.get();
+	}
+
 public:
 	f32 get_real_system_framerate() const noexcept {
 		return m_cached_real_framerate;

@@ -79,8 +79,8 @@ void IFamily_BYTEPUSHER::prepare_user_interface() noexcept {
 			SeparatorText("Framerate");
 
 			SetNextItemWidth(widget_width);
-			DragFloat("##framerate_multiplier", &*framerate_multiplier, 0.001f,
-				framerate_multiplier.min, framerate_multiplier.max,
+			DragFloat("##framerate_multiplier", TempAtomicPtr(*framerate_multiplier),
+				0.001f, framerate_multiplier.min, framerate_multiplier.max,
 				"Multiplier: %5.2fx", ImGuiSliderFlags_AlwaysClamp);
 
 			SeparatorText("CPU Control");
