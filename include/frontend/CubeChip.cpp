@@ -43,8 +43,9 @@ SDL_AppResult SDL_AppInit(void **host, int argc, char *argv[]) {
 #ifdef _WIN32
 	// Set the app locale and output code page to UTF-8,
 	// so that we can handle Unicode paths and filenames.
-	_setmbcp(CP_UTF8);
-	setlocale(LC_CTYPE, ".UTF-8");
+	//_setmbcp(CP_UTF8);
+	//setlocale(LC_CTYPE, ".UTF-8");
+	SetConsoleCP(CP_UTF8);
 	SetConsoleOutputCP(CP_UTF8);
 	SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
 #endif
