@@ -8,21 +8,17 @@
 
 /*==================================================================*/
 
-#if defined(__GNUC__) && !defined(__clang__)
-	#pragma GCC diagnostic push
-	#pragma GCC diagnostic ignored "-Winterference-size"
-#endif
-
 #ifdef __cpp_lib_hardware_interference_size
-	#include <new>
+#  include <new>
 	constexpr static auto HDIS = std::hardware_destructive_interference_size;
 	constexpr static auto HCIS = std::hardware_constructive_interference_size;
 #else
-	#include <cstddef>
+#  ifdef _MSC_VER
+#    pragma message("HDIS/HCIS: 'std::hardware_*_interference_size' unavailable, defaulting to '64'")
+#  else
+#    warning "HDIS/HCIS: 'std::hardware_*_interference_size' unavailable, defaulting to '64'"
+#  endif
+#  include <cstddef>
 	constexpr static auto HDIS = std::size_t(64);
 	constexpr static auto HCIS = std::size_t(64);
-#endif
-
-#if defined(__GNUC__) && !defined(__clang__)
-	#pragma GCC diagnostic pop
 #endif

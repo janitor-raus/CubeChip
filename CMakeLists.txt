@@ -16,6 +16,15 @@ endif()
 project("CubeChip" LANGUAGES CXX)
 option(CUBECHIP_WINDOWS_NO_ROUNDED_CORNERS "Windows only: disable rounded window corners (requires Windows 11 22H2 / Build 22621 or newer to take effect)" OFF)
 
+set(CUBECHIP_MARCH "native" CACHE STRING
+    "x86 ISA baseline for Release: 'native' for local builds, 'x86-64-v2'/'v3' for distributable binaries")
+set_property(CACHE CUBECHIP_MARCH PROPERTY STRINGS native x86-64-v2 x86-64-v3 x86-64-v4)
+
+set(CUBECHIP_CACHE_LINE 64 CACHE STRING
+    "Pinned std::hardware_destructive_interference_size, in bytes (GCC 12+)")
+set_property(CACHE CUBECHIP_CACHE_LINE PROPERTY STRINGS 64 128 256)
+
+
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -48,7 +57,7 @@ include("cmake/imgui.cmake")
 
 # ==================================================================================== #
 
-add_executable("${PROJECT_NAME}"
+add_executable(${PROJECT_NAME}
 	${PROJECT_SOURCE_FILES}
 )
 
@@ -60,21 +69,21 @@ embed_binary_file(
 add_custom_target(generate_embedded_assets
     DEPENDS "${PROJECT_EMBED_DIR}/app_logo.data"
 )
-add_dependencies("${PROJECT_NAME}" generate_embedded_assets)
+add_dependencies(${PROJECT_NAME} generate_embedded_assets)
 
-#target_sources("${PROJECT_NAME}" PRIVATE
+#target_sources(${PROJECT_NAME} PRIVATE
 #    FILE_SET project_modules TYPE CXX_MODULES
 #    FILES
 #		${PROJECT_MODULE_FILES}
 #)
 
-target_sources("${PROJECT_NAME}" PRIVATE
+target_sources(${PROJECT_NAME} PRIVATE
 	${PROJECT_HEADER_FILES}
 	${PROJECT_SOURCE_FILES}
 )
 
 if(WIN32)
-    target_sources("${PROJECT_NAME}" PRIVATE
+    target_sources(${PROJECT_NAME} PRIVATE
         "${PROJECT_RESOURCE_DIR}/app.rc"
         #"${PROJECT_RESOURCE_DIR}/app.ico"
     )
@@ -88,9 +97,9 @@ source_group(
         ${PROJECT_MODULE_FILES}
 )
 
-target_compile_features("${PROJECT_NAME}" PRIVATE cxx_std_20)
+target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
 target_compile_definitions(
-	"${PROJECT_NAME}" PRIVATE
+	${PROJECT_NAME} PRIVATE
 	FMT_HEADER_ONLY
 	TOML_EXCEPTIONS=0
 	PROJECT_NAME="${PROJECT_NAME}"
@@ -103,7 +112,7 @@ if(WIN32 AND CUBECHIP_WINDOWS_NO_ROUNDED_CORNERS)
 endif()
 
 target_include_directories(
-	"${PROJECT_NAME}" PRIVATE
+	${PROJECT_NAME} PRIVATE
 	"${PROJECT_EMBED_DIR}"
 	"${PROJECT_INCLUDE_DIR}/shims"
 	"${PROJECT_INCLUDE_DIR}/utilities"
@@ -117,7 +126,7 @@ target_include_directories(
 )
 
 target_link_libraries(
-	"${PROJECT_NAME}" PRIVATE
+	${PROJECT_NAME} PRIVATE
 	max0x7ba::atomic_queue
 	tomlplusplus::tomlplusplus
 	nlohmann_json::nlohmann_json
@@ -141,7 +150,7 @@ if(UNIX AND NOT APPLE)
         )
     endif()
 
-    target_link_libraries("${PROJECT_NAME}" PRIVATE TBB::tbb)
+    target_link_libraries(${PROJECT_NAME} PRIVATE TBB::tbb)
 endif()
 
 # ==================================================================================== #
@@ -150,36 +159,47 @@ if(MSVC)
 
 	set_property(
 		DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-		PROPERTY VS_STARTUP_PROJECT "${PROJECT_NAME}"
+		PROPERTY VS_STARTUP_PROJECT ${PROJECT_NAME}
 	)
 	set_target_properties(
-		"${PROJECT_NAME}" PROPERTIES
+		${PROJECT_NAME} PROPERTIES
 		PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/pdb"
 	)
 
 	target_compile_options(
-		"${PROJECT_NAME}" PRIVATE
+		${PROJECT_NAME} PRIVATE
 		$<$<CXX_COMPILER_ID:MSVC>:/Zc:__cplusplus>
 		$<$<CONFIG:Release>: /W4 /MP /utf-8 /O2 /Ob2 /Oi /Ot /Zi /GT /GL>
 		$<$<CONFIG:Debug>: /W4 /MP /utf-8 /Od /Zi /RTC1>
 	)
 
 	target_link_options(
-		"${PROJECT_NAME}" PRIVATE
+		${PROJECT_NAME} PRIVATE
 		$<$<CONFIG:Release>: /LTCG /SUBSYSTEM:WINDOWS /INCREMENTAL:NO /OPT:ICF /DEBUG>
 		$<$<CONFIG:Debug>: /SUBSYSTEM:WINDOWS /INCREMENTAL /DEBUG>
 	)
 
 else()
 
+	# GCC 12+ derives std::hardware_destructive_interference_size from the active
+	# -mtune (see -Winterference-size). This project uses it in 'alignas', so the value
+	# feeds class layouts; pin it here so layout cannot vary with tuning.
+	if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12)
+		target_compile_options(
+			${PROJECT_NAME} PRIVATE
+			"--param=hardware_destructive_interference_size=${CUBECHIP_CACHE_LINE}"
+			"--param=hardware_constructive_interference_size=${CUBECHIP_CACHE_LINE}"
+		)
+	endif()
+
 	target_compile_options(
-		"${PROJECT_NAME}" PRIVATE
-		$<$<CONFIG:Release>: -O3 -march=native -flto=auto>
+		${PROJECT_NAME} PRIVATE
+		$<$<CONFIG:Release>: -O3 -march=${CUBECHIP_MARCH} -flto=auto>
 		$<$<CONFIG:Debug>: -Og -g>
 	)
 
 	target_link_options(
-		"${PROJECT_NAME}" PRIVATE
+		${PROJECT_NAME} PRIVATE
 		$<$<CONFIG:Release>: -flto=auto>
 		$<$<CONFIG:Debug>: >
 	)
@@ -187,13 +207,13 @@ else()
 	if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
 		if(UNIX AND NOT APPLE)
 			add_custom_command(
-				TARGET "${PROJECT_NAME}" POST_BUILD
+				TARGET ${PROJECT_NAME} POST_BUILD
 				COMMAND ${CMAKE_STRIP} $<TARGET_FILE:${PROJECT_NAME}>
 				COMMENT "Stripping symbols from $<TARGET_FILE_NAME:${PROJECT_NAME}>"
 			)
 		elseif(APPLE)
 			add_custom_command(
-				TARGET "${PROJECT_NAME}" POST_BUILD
+				TARGET ${PROJECT_NAME} POST_BUILD
 				COMMAND strip -x $<TARGET_FILE:${PROJECT_NAME}>
 				COMMENT "Stripping local symbols from $<TARGET_FILE_NAME:${PROJECT_NAME}>"
 			)
