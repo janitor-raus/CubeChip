@@ -45,7 +45,7 @@ void MEGACHIP::reset_system_data() noexcept {
 	m_background_map.fill();
 	m_collision_map.fill();
 
-	m_color_palette.fill(0);
+	m_color_palette.fill(RGBA::Transparent);
 
 	m_tracks[ID_0].reset();
 	m_tracks[ID_1].reset();
@@ -799,7 +799,7 @@ void MEGACHIP::scroll_buffers_rt() noexcept {
 		if (!data) { return false; }
 		bool collided = false;
 
-		const auto cols = std::min(byte_w, c_sys_screen_W - x_begin);
+		const auto cols = std::min(byte_w, (c_sys_screen_W/2) - x_begin);
 		auto* px_row = &m_display_map(x_begin, y_begin);
 
 		for (auto col = 0u; col < cols; ++col) {
@@ -898,6 +898,10 @@ void MEGACHIP::scroll_buffers_rt() noexcept {
 				{
 					if (pixel_data << col & 0x80) {
 						m_background_map(true_x, true_y) = m_font_colors[row];
+
+						auto& collision_idx = m_collision_map(true_x, true_y);
+						if (collision_idx == 255) { m_registers_V[0xF] = 1; }
+						else { collision_idx = 255; }
 					}
 
 					if (!has_quirk(WRAP_SPRITES) && true_x == (c_sys_screen_W - 1))
