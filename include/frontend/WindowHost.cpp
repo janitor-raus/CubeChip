@@ -7,7 +7,7 @@
 #include <imgui.h>
 
 #include "WindowHost.hpp"
-#include "AtomSharedPtr.hpp"
+#include "AtomicSharedPtr.hpp"
 #include "GuiSession.hpp"
 
 /*==================================================================*/
@@ -46,7 +46,7 @@ struct WindowHost::HostContext {
 	bool m_fullscreen_mode = false;
 	bool m_disable_menubar = false;
 
-	AtomSharedPtr<ImLabel> m_window_label;
+	AtomicSharedPtr<ImLabel> m_window_label;
 	UserInterface::Hook    m_window_hook;
 
 private:

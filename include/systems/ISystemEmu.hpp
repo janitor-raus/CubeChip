@@ -15,7 +15,7 @@
 
 #include "HDIS_HCIS.hpp"
 #include "EzMaths.hpp"
-#include "AtomSharedPtr.hpp"
+#include "AtomicSharedPtr.hpp"
 #include "Thread.hpp"
 #include "MemoryEditor.hpp"
 #include "WindowHost.hpp"
@@ -168,7 +168,7 @@ protected:
 
 private:
 	std::string m_statistics_work_buffer;
-	AtomSharedPtr<std::string>
+	AtomicSharedPtr<std::string>
 		m_statistics_data;
 
 protected:

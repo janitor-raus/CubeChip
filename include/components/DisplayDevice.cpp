@@ -17,8 +17,8 @@ struct DisplayDevice::DisplayContext {
 	using Callable = DisplayDevice::Callable;
 	using Metadata = FramePacket::Metadata;
 
-	AtomicBox<Metadata>      m_staging_data;
-	AtomSharedPtr<Callable>  m_osd_callable;
+	AtomicBox<Metadata>       m_staging_data;
+	AtomicSharedPtr<Callable> m_osd_callable;
 
 	PlatformWindow::Handle*  m_window_handle;
 	DisplayDevice::Swapchain m_swapchain;

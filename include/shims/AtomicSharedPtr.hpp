@@ -16,8 +16,9 @@ using mo = std::memory_order;
 
 #if defined(__cpp_lib_atomic_shared_ptr) && __cpp_lib_atomic_shared_ptr >= 201711L
 	template <typename T>
-	using AtomSharedPtr = std::atomic<std::shared_ptr<T>>;
+	using AtomicSharedPtr = std::atomic<std::shared_ptr<T>>;
 #else
+	#include <utility>
 	#include <mutex>
 	#include <shared_mutex>
 
@@ -29,23 +30,23 @@ using mo = std::memory_order;
 	 * uses a shared_mutex internally, so it's truly "lock-free".
 	 */
 	template <typename T>
-	class AtomSharedPtr {
+	class AtomicSharedPtr {
 		mutable std::shared_mutex m_lock;
 		std::shared_ptr<T> m_ptr;
 
 	public:
-		AtomSharedPtr() noexcept = default;
+		AtomicSharedPtr() noexcept = default;
 
-		explicit AtomSharedPtr(const std::shared_ptr<T>& ptr) noexcept
+		explicit AtomicSharedPtr(const std::shared_ptr<T>& ptr) noexcept
 			: m_ptr(ptr)
 		{}
 
-		explicit AtomSharedPtr(std::shared_ptr<T>&& ptr) noexcept
+		explicit AtomicSharedPtr(std::shared_ptr<T>&& ptr) noexcept
 			: m_ptr(std::move(ptr))
 		{}
 
-		AtomSharedPtr(const AtomSharedPtr&) = delete;
-		AtomSharedPtr& operator=(const AtomSharedPtr&) = delete;
+		AtomicSharedPtr(const AtomicSharedPtr&) = delete;
+		AtomicSharedPtr& operator=(const AtomicSharedPtr&) = delete;
 
 		void store(const std::shared_ptr<T>& ptr, std::memory_order = std::memory_order::seq_cst) noexcept {
 			std::scoped_lock lock(m_lock);

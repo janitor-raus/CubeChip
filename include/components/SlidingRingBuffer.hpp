@@ -15,7 +15,7 @@
 #include <type_traits>
 
 #include "HDIS_HCIS.hpp"
-#include "AtomSharedPtr.hpp"
+#include "AtomicSharedPtr.hpp"
 
 /*==================================================================*/
 
@@ -47,7 +47,7 @@ class alignas(HDIS) SlidingRingBuffer {
 
 	using self = SlidingRingBuffer;
 
-	alignas(HDIS) AtomSharedPtr<T> m_buffer[N]{};
+	alignas(HDIS) AtomicSharedPtr<T> m_buffer[N]{};
 	alignas(HDIS) std::atomic<std::size_t> m_push_head{};
 	alignas(HDIS) std::atomic<std::size_t> m_read_head{};
 	alignas(HDIS) mutable std::shared_mutex m_guard;

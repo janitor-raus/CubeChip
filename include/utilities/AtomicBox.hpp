@@ -6,7 +6,8 @@
 
 #pragma once
 
-#include "AtomSharedPtr.hpp"
+#include "AtomicSharedPtr.hpp"
+#include "AtomicOrderPairPolicy.hpp"
 
 #include <utility>
 #include <type_traits>
@@ -25,9 +26,12 @@
  *
  * @tparam T Must be copy-constructible.
  */
-template<typename T> requires (std::is_object_v<T> && std::is_copy_constructible_v<T>)
+template <typename T, std::memory_order Token = std::memory_order::relaxed>
+	requires (std::is_object_v<T> && std::is_copy_constructible_v<T>)
 class AtomicBox {
-	AtomSharedPtr<T> m_ptr;
+	using PairOrder = AtomicOrderPairPolicy<Token>;
+
+	AtomicSharedPtr<T> m_ptr;
 
 public:
 	AtomicBox() noexcept(std::is_nothrow_default_constructible_v<T>)
@@ -57,10 +61,10 @@ public:
 
 		if constexpr (std::is_void_v<std::invoke_result_t<Fn, T&>>) {
 			callable(*dup);
-			m_ptr.store(std::move(dup), std::memory_order::release);
+			m_ptr.store(std::move(dup), PairOrder::store);
 		} else {
 			decltype(auto) result = callable(*dup);
-			m_ptr.store(std::move(dup), std::memory_order::release);
+			m_ptr.store(std::move(dup), PairOrder::store);
 			return result;
 		}
 	}
@@ -71,7 +75,7 @@ public:
 	 */
 	template <typename Fn> requires (std::is_invocable_v<Fn, const T&>)
 	decltype(auto) read(Fn&& callable) const noexcept(std::is_nothrow_invocable_v<Fn, const T&>) {
-		const auto ptr = m_ptr.load(std::memory_order::acquire);
+		const auto ptr = m_ptr.load(PairOrder::load);
 		return callable(*ptr);
 	}
 
@@ -80,7 +84,7 @@ public:
 	 * @brief Returns an independent copy of the currently stored object.
 	 */
 	auto copy() const noexcept(std::is_nothrow_copy_constructible_v<T>) {
-		return *m_ptr.load(std::memory_order::acquire);
+		return *m_ptr.load(PairOrder::load);
 	}
 
 	/**
@@ -91,6 +95,6 @@ public:
 	 *          the AtomicBox's own lifetime or any concurrent 'edit()' calls.
 	 */
 	auto view() const noexcept -> std::shared_ptr<const T> {
-		return m_ptr.load(std::memory_order::acquire);
+		return m_ptr.load(PairOrder::load);
 	}
 };

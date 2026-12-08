@@ -17,7 +17,7 @@
 #include "GlobalAudioBase.hpp"
 #include "HDIS_HCIS.hpp"
 #include "ThreadAffinity.hpp"
-#include "AtomSharedPtr.hpp"
+#include "AtomicSharedPtr.hpp"
 #include "SystemDescriptor.hpp"
 #include "SystemStaging.hpp"
 
@@ -37,7 +37,7 @@ static void append_pending_file_drops(std::string_view filepath) noexcept {
 
 /*==================================================================*/
 
-static AtomSharedPtr<std::string>
+static AtomicSharedPtr<std::string>
 	s_open_file_result{};
 
 [[nodiscard]]
