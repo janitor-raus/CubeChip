@@ -2,13 +2,13 @@ cmake_minimum_required(VERSION 3.28)
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 
 if("${CMAKE_SOURCE_DIR}" STREQUAL "${CMAKE_BINARY_DIR}")
-    message(FATAL_ERROR "In-source builds are not allowed. Please create and use a separate build directory.")
+	message(FATAL_ERROR "In-source builds are not allowed. Please create and use a separate build directory.")
 endif()
 
 find_program(CCACHE_PROGRAM ccache)
 if(CCACHE_PROGRAM)
-    set(CMAKE_C_COMPILER_LAUNCHER "${CCACHE_PROGRAM}" CACHE STRING "")
-    set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}" CACHE STRING "")
+	set(CMAKE_C_COMPILER_LAUNCHER "${CCACHE_PROGRAM}" CACHE STRING "")
+	set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}" CACHE STRING "")
 endif()
 
 # ==================================================================================== #
@@ -17,11 +17,11 @@ project("CubeChip" LANGUAGES CXX)
 option(CUBECHIP_WINDOWS_NO_ROUNDED_CORNERS "Windows only: disable rounded window corners (requires Windows 11 22H2 / Build 22621 or newer to take effect)" OFF)
 
 set(CUBECHIP_MARCH "native" CACHE STRING
-    "x86 ISA baseline for Release: 'native' for local builds, 'x86-64-v2'/'v3' for distributable binaries")
+	"x86 ISA baseline for Release: 'native' for local builds, 'x86-64-v2'/'v3' for distributable binaries")
 set_property(CACHE CUBECHIP_MARCH PROPERTY STRINGS native x86-64-v2 x86-64-v3 x86-64-v4)
 
 set(CUBECHIP_CACHE_LINE 64 CACHE STRING
-    "Pinned std::hardware_destructive_interference_size, in bytes (GCC 12+)")
+	"Pinned std::hardware_destructive_interference_size, in bytes (GCC 12+)")
 set_property(CACHE CUBECHIP_CACHE_LINE PROPERTY STRINGS 64 128 256)
 
 
@@ -67,7 +67,7 @@ embed_binary_file(
 	"${CMAKE_SOURCE_DIR}/cmake/_hexdump.cmake"
 )
 add_custom_target(generate_embedded_assets
-    DEPENDS "${PROJECT_EMBED_DIR}/app_logo.data"
+	DEPENDS "${PROJECT_EMBED_DIR}/app_logo.data"
 )
 add_dependencies(${PROJECT_NAME} generate_embedded_assets)
 
@@ -83,18 +83,18 @@ target_sources(${PROJECT_NAME} PRIVATE
 )
 
 if(WIN32)
-    target_sources(${PROJECT_NAME} PRIVATE
-        "${PROJECT_RESOURCE_DIR}/app.rc"
-        #"${PROJECT_RESOURCE_DIR}/app.ico"
-    )
+	target_sources(${PROJECT_NAME} PRIVATE
+		"${PROJECT_RESOURCE_DIR}/app.rc"
+		#"${PROJECT_RESOURCE_DIR}/app.ico"
+	)
 endif()
 
 source_group(
-    TREE ${PROJECT_INCLUDE_DIR}
-    FILES
-        ${PROJECT_HEADER_FILES}
-        ${PROJECT_SOURCE_FILES}
-        ${PROJECT_MODULE_FILES}
+	TREE ${PROJECT_INCLUDE_DIR}
+	FILES
+		${PROJECT_HEADER_FILES}
+		${PROJECT_SOURCE_FILES}
+		${PROJECT_MODULE_FILES}
 )
 
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
@@ -105,7 +105,7 @@ target_compile_definitions(
 	PROJECT_NAME="${PROJECT_NAME}"
 )
 if(WIN32 AND CUBECHIP_WINDOWS_NO_ROUNDED_CORNERS)
-    target_compile_definitions(
+	target_compile_definitions(
 		${PROJECT_NAME} PRIVATE
 		WINDOWS_NO_ROUNDED_CORNERS
 	)
@@ -138,19 +138,19 @@ target_link_libraries(
 )
 
 if(UNIX AND NOT APPLE)
-    find_package(TBB QUIET)
+	find_package(TBB QUIET)
 
-    if (NOT TBB_FOUND)
-        message(FATAL_ERROR
-            "TBB is required on this platform (libstdc++ uses it for std::jthread).\n"
-            "Install it via:\n"
-            "  Arch:     yay -S onetbb   (or: sudo pacman -S intel-oneapi-tbb)\n"
-            "  Debian:   sudo apt install libtbb-dev\n"
-            "  Fedora:   sudo dnf install tbb-devel\n"
-        )
-    endif()
+	if (NOT TBB_FOUND)
+		message(FATAL_ERROR
+			"TBB is required on this platform (libstdc++ uses it for std::jthread).\n"
+			"Install it via:\n"
+			"  Arch:     yay -S onetbb   (or: sudo pacman -S intel-oneapi-tbb)\n"
+			"  Debian:   sudo apt install libtbb-dev\n"
+			"  Fedora:   sudo dnf install tbb-devel\n"
+		)
+	endif()
 
-    target_link_libraries(${PROJECT_NAME} PRIVATE TBB::tbb)
+	target_link_libraries(${PROJECT_NAME} PRIVATE TBB::tbb)
 endif()
 
 # ==================================================================================== #
@@ -182,13 +182,13 @@ if(MSVC)
 else()
 
 	# GCC 12+ derives std::hardware_destructive_interference_size from the active
-	# -mtune (see -Winterference-size). This project uses it in 'alignas', so the value
-	# feeds class layouts; pin it here so layout cannot vary with tuning.
+	# -mtune (see -Winterference-size). This project uses it in 'alignas', so the
+	# value feeds class layouts; pin it here so layout cannot vary with tuning.
 	if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12)
 		target_compile_options(
 			${PROJECT_NAME} PRIVATE
-			"--param=hardware_destructive_interference_size=${CUBECHIP_CACHE_LINE}"
-			"--param=hardware_constructive_interference_size=${CUBECHIP_CACHE_LINE}"
+			"--param=destructive_interference_size=${CUBECHIP_CACHE_LINE}"
+			"--param=constructive_interference_size=${CUBECHIP_CACHE_LINE}"
 		)
 	endif()
 
