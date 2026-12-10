@@ -35,20 +35,22 @@
 template <typename T, std::memory_order Token = std::memory_order::relaxed>
 	requires (std::is_scalar_v<T>)
 class TempAtomicPtr {
-	using PairOrder = AtomicOrderPairPolicy<Token>;
+	using OrderPair = AtomicOrderPairPolicy<Token>;
 
 	std::atomic<T>& m_src;
 	T m_value;
 
 public:
 	explicit TempAtomicPtr(std::atomic<T>& src) noexcept
-		: m_src(src), m_value(src.load(PairOrder::load))
+		: m_src(src), m_value(src.load(OrderPair::load))
 	{}
 
-	~TempAtomicPtr() noexcept { m_src.store(m_value, PairOrder::store); }
+	~TempAtomicPtr() noexcept { m_src.store(m_value, OrderPair::store); }
 
 	TempAtomicPtr(const TempAtomicPtr&) = delete;
 	TempAtomicPtr& operator=(const TempAtomicPtr&) = delete;
+	TempAtomicPtr(TempAtomicPtr&&) = delete;
+	TempAtomicPtr& operator=(TempAtomicPtr&&) = delete;
 
 	operator T*()  noexcept { return &m_value; }
 	T* operator&() noexcept { return &m_value; }

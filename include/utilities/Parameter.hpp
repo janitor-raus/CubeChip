@@ -165,7 +165,7 @@ template <
 	static_assert(Def >= static_cast<decltype(Def)>(Min) && Def <= static_cast<decltype(Def)>(Max),
 		"Def value is not within [Min..Max] bounds");
 
-	using PairOrder = AtomicOrderPairPolicy<Token>;
+	using OrderPair = AtomicOrderPairPolicy<Token>;
 	using self = AtomicBoundedParam;
 
 	using value_type = decltype(Def);
@@ -183,20 +183,20 @@ template <
 
 	template <typename F>
 	void update(F&& fn) noexcept {
-		auto old = value.load(PairOrder::load);
+		auto old = value.load(OrderPair::load);
 
 		while (!value.compare_exchange_weak(
 			old, clamp(fn(old)),
-			PairOrder::cas_success,
-			PairOrder::cas_failure
+			OrderPair::cas_success,
+			OrderPair::cas_failure
 		)) {}
 	}
 
 public:
-	T get() const noexcept { return value.load(PairOrder::load); }
+	T get() const noexcept { return value.load(OrderPair::load); }
 
 	template <typename U> requires std::convertible_to<U, T>
-	void set(U x) noexcept { value.store(clamp(T(x)), PairOrder::store); }
+	void set(U x) noexcept { value.store(clamp(T(x)), OrderPair::store); }
 
 public:
 	static constexpr T def = T(Def);

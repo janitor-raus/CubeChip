@@ -80,13 +80,13 @@ public:
 	void init_font_sprite_colors() noexcept;
 
 	struct Texture {
-		u32 w{}, h{};
+		u32 w = 0, h = 0;
 		u32 collide = 0xFF;
 		u32 opacity = 0xFF;
-		u32 font_pos{};
+		u32 font_pos = 0;
 
 		constexpr void reset() noexcept
-			{ *this = Texture{}; }
+			{ *this = Texture(); }
 	} m_texture;
 
 	enum BlendMode {
@@ -103,9 +103,9 @@ public:
 	void flush_all_video_buffers(bool by_blending, bool and_advance) noexcept;
 
 	struct TrackData {
-		u8*  data{};
-		u32  size{};
-		bool loop{};
+		u8*  data = nullptr;
+		u32  size = 0;
+		bool loop = false;
 
 		constexpr void reset() noexcept
 			{ *this = TrackData{}; }

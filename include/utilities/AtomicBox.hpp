@@ -29,7 +29,7 @@
 template <typename T, std::memory_order Token = std::memory_order::relaxed>
 	requires (std::is_object_v<T> && std::is_copy_constructible_v<T>)
 class AtomicBox {
-	using PairOrder = AtomicOrderPairPolicy<Token>;
+	using OrderPair = AtomicOrderPairPolicy<Token>;
 
 	AtomicSharedPtr<T> m_ptr;
 
@@ -61,10 +61,10 @@ public:
 
 		if constexpr (std::is_void_v<std::invoke_result_t<Fn, T&>>) {
 			callable(*dup);
-			m_ptr.store(std::move(dup), PairOrder::store);
+			m_ptr.store(std::move(dup), OrderPair::store);
 		} else {
 			decltype(auto) result = callable(*dup);
-			m_ptr.store(std::move(dup), PairOrder::store);
+			m_ptr.store(std::move(dup), OrderPair::store);
 			return result;
 		}
 	}
@@ -75,7 +75,7 @@ public:
 	 */
 	template <typename Fn> requires (std::is_invocable_v<Fn, const T&>)
 	decltype(auto) read(Fn&& callable) const noexcept(std::is_nothrow_invocable_v<Fn, const T&>) {
-		const auto ptr = m_ptr.load(PairOrder::load);
+		const auto ptr = m_ptr.load(OrderPair::load);
 		return callable(*ptr);
 	}
 
@@ -84,7 +84,7 @@ public:
 	 * @brief Returns an independent copy of the currently stored object.
 	 */
 	auto copy() const noexcept(std::is_nothrow_copy_constructible_v<T>) {
-		return *m_ptr.load(PairOrder::load);
+		return *m_ptr.load(OrderPair::load);
 	}
 
 	/**
@@ -95,6 +95,6 @@ public:
 	 *          the AtomicBox's own lifetime or any concurrent 'edit()' calls.
 	 */
 	auto view() const noexcept -> std::shared_ptr<const T> {
-		return m_ptr.load(PairOrder::load);
+		return m_ptr.load(OrderPair::load);
 	}
 };
