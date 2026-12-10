@@ -80,6 +80,8 @@ add_dependencies(${PROJECT_NAME} generate_embedded_assets)
 target_sources(${PROJECT_NAME} PRIVATE
 	${PROJECT_HEADER_FILES}
 	${PROJECT_SOURCE_FILES}
+	#${PROJECT_MODULE_FILES}
+	${PROJECT_INLINE_FILES}
 )
 
 if(WIN32)
@@ -95,6 +97,7 @@ source_group(
 		${PROJECT_HEADER_FILES}
 		${PROJECT_SOURCE_FILES}
 		${PROJECT_MODULE_FILES}
+		${PROJECT_INLINE_FILES}
 )
 
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
