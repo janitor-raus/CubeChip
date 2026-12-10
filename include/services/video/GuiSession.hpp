@@ -10,9 +10,9 @@
 #include <utility>
 #include <vector>
 #include <memory>
-#include <mutex>
 #include <functional>
 
+#include "Mutex.hpp"
 #include "ImLabel.hpp"
 #include "WindowHost.hpp"
 #include "PlatformWindow.hpp"
@@ -54,8 +54,8 @@ protected:
 	struct RegistryBox {
 		T registry, overflow;
 
-		std::mutex registry_lock;
-		std::mutex overflow_lock;
+		Mutex registry_lock;
+		Mutex overflow_lock;
 	};
 
 	struct RegistryAggregate {

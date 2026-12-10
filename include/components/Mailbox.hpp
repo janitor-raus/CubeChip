@@ -21,7 +21,7 @@
 #endif
 
 #ifdef MAILBOX_ENFORCE_SPSC
-#  include <mutex>
+#  include "Mutex.hpp"
 #endif
 
 /*==================================================================*/
@@ -73,9 +73,9 @@ class Mailbox {
 		alignas(s_cache_line) Buffer m_middle_buffer;
 
 #ifdef MAILBOX_ENFORCE_SPSC
-		alignas(s_cache_line) mutable std::mutex m_reader_lock;
+		alignas(s_cache_line) mutable Mutex m_reader_lock;
 		mutable std::atomic_size_t m_present_count{};
-		alignas(s_cache_line) /*****/ std::mutex m_writer_lock;
+		alignas(s_cache_line) /*****/ Mutex m_writer_lock;
 		/*****/ std::atomic_size_t m_acquire_count{};
 #else
 #  if !defined(NDEBUG) || defined(DEBUG)
