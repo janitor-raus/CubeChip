@@ -19,8 +19,7 @@ using mo = std::memory_order;
 	using AtomicSharedPtr = std::atomic<std::shared_ptr<T>>;
 #else
 	#include <utility>
-	#include <mutex>
-	#include <shared_mutex>
+	#include "Mutex.hpp"
 
 	/**
 	 * @brief Mutex-backed stand-in for std::atomic<std::shared_ptr<T>>.
@@ -31,7 +30,7 @@ using mo = std::memory_order;
 	 */
 	template <typename T>
 	class AtomicSharedPtr {
-		mutable std::shared_mutex m_lock;
+		mutable SharedMutex m_lock;
 		std::shared_ptr<T> m_ptr;
 
 	public:

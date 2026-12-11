@@ -10,10 +10,9 @@
 #include <vector>
 #include <algorithm>
 #include <utility>
-#include <mutex>
-#include <shared_mutex>
 #include <type_traits>
 
+#include "Mutex.hpp"
 #include "HDIS_HCIS.hpp"
 #include "AtomicSharedPtr.hpp"
 
@@ -50,7 +49,7 @@ class alignas(HDIS) SlidingRingBuffer {
 	alignas(HDIS) AtomicSharedPtr<T> m_buffer[N]{};
 	alignas(HDIS) std::atomic<std::size_t> m_push_head{};
 	alignas(HDIS) std::atomic<std::size_t> m_read_head{};
-	alignas(HDIS) mutable std::shared_mutex m_guard;
+	alignas(HDIS) mutable SharedMutex m_guard;
 
 public:
 	SlidingRingBuffer() noexcept { clear_buffer(); }
