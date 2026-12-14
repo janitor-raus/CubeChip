@@ -192,7 +192,7 @@ namespace radio_detail {
 			auto envelope = EventEnvelope::make(band_id, std::move(event));
 			auto accepted = 0u;
 
-			const auto id = detail::get_type_id<T>();
+			const auto id = radio_detail::get_type_id<T>();
 
 			for (auto& transceiver : candidates) {
 				std::scoped_lock lock(transceiver->mutex);
@@ -318,7 +318,7 @@ public:
 	void listen() {
 		if (!m_context) { return; }
 		std::scoped_lock lock(m_context->mutex);
-		(m_context->subscriptions.insert(detail::get_type_id<T>()), ...);
+		(m_context->subscriptions.insert(radio_detail::get_type_id<T>()), ...);
 	}
 
 	/// @brief Unsubscribes this transceiver from event types T...
@@ -326,7 +326,7 @@ public:
 	void deafen() {
 		if (!m_context) { return; }
 		std::scoped_lock lock(m_context->mutex);
-		(m_context->subscriptions.erase(detail::get_type_id<T>()), ...);
+		(m_context->subscriptions.erase(radio_detail::get_type_id<T>()), ...);
 	}
 
 	/// @brief Clears all subscriptions. In-flight publishes that already passed the
