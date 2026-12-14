@@ -190,8 +190,8 @@ else()
 	if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12)
 		target_compile_options(
 			${PROJECT_NAME} PRIVATE
-			"--param=destructive-interference_size=${CUBECHIP_CACHE_LINE}"
-			"--param=constructive-interference_size=${CUBECHIP_CACHE_LINE}"
+			"--param=destructive-interference-size=${CUBECHIP_CACHE_LINE}"
+			"--param=constructive-interference-size=${CUBECHIP_CACHE_LINE}"
 		)
 	endif()
 
