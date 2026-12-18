@@ -61,21 +61,33 @@ template <> struct SDL_Deleter<const char>
 
 /*==================================================================*/
 
-/*
-	@brief SDL_Holder is a simple RAII wrapper around SDL_Unique. Ideal for
-	situations where you need an SDL_Unique in a templated class without having
-	to define templated destructors or copy/move operations in the header which
-	would require leaking SDL header includes.
-*/
+namespace sdl {
+	/// @brief Adopts an existing SDL resource into unique ownership.
+	template <typename T>
+	[[nodiscard]] auto make_unique(T* ptr) noexcept \
+		{ return SDL_Unique<T>(ptr); }
+
+	/// @brief Adopts an existing SDL resource into shared ownership.
+	/// @note Allocates a separate control block; does not construct or allocate T.
+	template <typename T>
+	[[nodiscard]] auto make_shared(T* ptr) noexcept \
+		{ return SDL_Shared<T>(ptr, SDL_Deleter<T>()); }
+}
+
+/*==================================================================*/
+
+/// @brief Opaque RAII wrapper around SDL_Unique that encapsulates its
+/// destruction requirements, allowing ownership of incomplete SDL types
+/// without exposing their destruction dependencies to consuming headers.
 template <typename T>
-class SDL_Holder {
+class SDL_OpaqueUnique {
 	SDL_Unique<T> m_ptr;
 
 public:
-	constexpr SDL_Holder() = default;
-	explicit SDL_Holder(T* ptr) noexcept : m_ptr(ptr) {}
+	constexpr SDL_OpaqueUnique() = default;
+	explicit SDL_OpaqueUnique(T* ptr) noexcept : m_ptr(ptr) {}
 
-	~SDL_Holder() noexcept;
+	~SDL_OpaqueUnique() noexcept;
 
 	constexpr operator bool() const noexcept { return bool(m_ptr); }
 	constexpr operator T* ()  const noexcept { return m_ptr.get(); }
@@ -84,15 +96,3 @@ public:
 	T* operator->() const noexcept { return m_ptr.get(); }
 	T& operator*()  const noexcept { return *m_ptr; }
 };
-
-/*==================================================================*/
-
-namespace sdl {
-	template <typename T>
-	[[nodiscard]] auto make_unique(T* ptr) noexcept \
-		{ return SDL_Unique<T>(ptr); }
-
-	template <typename T>
-	[[nodiscard]] auto make_shared(T* ptr) noexcept \
-		{ return SDL_Shared<T>(ptr, SDL_Deleter<T>()); }
-}

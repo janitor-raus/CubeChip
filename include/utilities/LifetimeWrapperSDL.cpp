@@ -20,12 +20,12 @@ void SDL_Deleter<char>           ::operator()(char*            ptr) const noexce
 void SDL_Deleter<const char>     ::operator()(const char*      ptr) const noexcept { SDL_free(const_cast<char*>(ptr)); }
 
 template <typename T>
-SDL_Holder<T>::~SDL_Holder() noexcept = default;
+SDL_OpaqueUnique<T>::~SDL_OpaqueUnique() noexcept = default;
 
-template class SDL_Holder<SDL_Window>;
-template class SDL_Holder<SDL_Renderer>;
-template class SDL_Holder<SDL_Texture>;
-template class SDL_Holder<SDL_AudioStream>;
-template class SDL_Holder<unsigned>;
-template class SDL_Holder<char>;
-template class SDL_Holder<const char>;
+template class SDL_OpaqueUnique<SDL_Window>;
+template class SDL_OpaqueUnique<SDL_Renderer>;
+template class SDL_OpaqueUnique<SDL_Texture>;
+template class SDL_OpaqueUnique<SDL_AudioStream>;
+template class SDL_OpaqueUnique<unsigned>;
+template class SDL_OpaqueUnique<char>;
+template class SDL_OpaqueUnique<const char>;
